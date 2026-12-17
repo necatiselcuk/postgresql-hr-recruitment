@@ -1,0 +1,24 @@
+GROUP 13 - BACKUP AND RECOVERY
+
+1. Create a full database backup
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h 127.0.0.1 -U postgres -d group13_hr -Fc -f ".\group13_hr.backup"
+
+2. Verify the backup format
+The -Fc option created a PostgreSQL custom-format archive named group13_hr.backup.
+pg_restore successfully opened the archive.
+
+3. Restore the backup to a separate database
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE group13_hr_restore;"
+& "C:\Program Files\PostgreSQL\18\bin\pg_restore.exe" -h 127.0.0.1 -U postgres -d group13_hr_restore --single-transaction --verbose ".\group13_hr.backup"
+
+Result: pg_restore exit code 0.
+
+4. Verify the restored tables and records
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h 127.0.0.1 -U postgres -d group13_hr_restore -c "SELECT current_database() AS database_name, (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS table_count, (SELECT COUNT(*) FROM public.applications) AS applications, (SELECT COUNT(*) FROM public.employees) AS employees, (SELECT COUNT(*) FROM public.contracts) AS contracts;"
+
+Result: group13_hr_restore | 13 tables | 12 applications | 10 employees | 10 contracts.
+
+5. Check data consistency after recovery
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h 127.0.0.1 -U postgres -d group13_hr_restore -c "SELECT COUNT(*) AS accepted_hires_with_contract FROM public.employees e JOIN public.offers o ON o.offer_id = e.offer_id JOIN public.contracts c ON c.employee_id = e.employee_id WHERE o.status = 'accepted';"
+
+Result: 5 hires were linked to both an accepted offer and a contract.
